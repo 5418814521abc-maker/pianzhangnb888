@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>扣字练习室-篇章制作 · 打字速度与正确率训练</title>
+<script src="https://resource-static.cdn.bcebos.com/common/tailwindcss/3.4.16.js"></script>
+<script>
+tailwind.config={theme:{container:{center:true,padding:'1.5rem',screens:{'2xl':'1280px'}},extend:{
+colors:{border:'hsl(var(--border) / <alpha-value>)',input:'hsl(var(--input) / <alpha-value>)',ring:'hsl(var(--ring) / <alpha-value>)',
+background:'hsl(var(--background) / <alpha-value>)',foreground:'hsl(var(--foreground) / <alpha-value>)',
+primary:{DEFAULT:'hsl(var(--primary) / <alpha-value>)',foreground:'hsl(var(--primary-foreground) / <alpha-value>)'},
+secondary:{DEFAULT:'hsl(var(--secondary) / <alpha-value>)',foreground:'hsl(var(--secondary-foreground) / <alpha-value>)'},
+muted:{DEFAULT:'hsl(var(--muted) / <alpha-value>)',foreground:'hsl(var(--muted-foreground) / <alpha-value>)'},
+accent:{DEFAULT:'hsl(var(--accent) / <alpha-value>)',foreground:'hsl(var(--accent-foreground) / <alpha-value>)'},
+destructive:{DEFAULT:'hsl(var(--destructive) / <alpha-value>)',foreground:'hsl(var(--destructive-foreground) / <alpha-value>)'},
+card:{DEFAULT:'hsl(var(--card) / <alpha-value>)',foreground:'hsl(var(--card-foreground) / <alpha-value>)'}},
+borderRadius:{lg:'var(--radius)',md:'max(var(--radius) - 2px, 0px)',sm:'max(var(--radius) - 4px, 0px)'},
+fontFamily:{sans:['-apple-system','BlinkMacSystemFont','"PingFang SC"','"Microsoft YaHei"','sans-serif']}}}};
+</script>
+<style>
+/* DESIGN-TOKENS：深色专注模式，主色青蓝（工具/SaaS 气质），--card 与 --background 保持 2% 明度差 */
+:root{--radius:.5rem;
+--background:222 30% 8%;--foreground:210 30% 96%;--card:222 26% 11%;--card-foreground:210 30% 96%;
+--primary:187 88% 55%;--primary-foreground:222 40% 9%;--secondary:222 20% 16%;--secondary-foreground:210 30% 94%;
+--muted:222 20% 16%;--muted-foreground:214 18% 68%;--accent:222 22% 18%;--accent-foreground:210 30% 94%;
+--destructive:4 78% 62%;--destructive-foreground:0 0% 100%;
+--border:222 16% 22%;--input:222 16% 26%;--ring:187 88% 55%;--scrim:0 0% 0%;}
+.font-title{font-family:"Songti SC","STSong","SimSun",Georgia,serif;letter-spacing:-.01em}
+
+/* COMPONENTS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.7rem 1.25rem;
+ font-size:15px;font-weight:600;border-radius:var(--radius);cursor:pointer;
+ transition:background-color .2s,color .2s,border-color .2s,transform .2s}
+.btn-primary{background:hsl(var(--primary));color:hsl(var(--primary-foreground))}
+.btn-secondary{background:transparent;color:hsl(var(--foreground));border:1px solid hsl(var(--border))}
+.btn-ghost{background:transparent;color:hsl(var(--muted-foreground))}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.card{background:hsl(var(--card));color:hsl(var(--card-foreground));border:1px solid hsl(var(--border));
+ border-radius:var(--radius);padding:1.5rem;transition:border-color .2s,transform .2s}
+.card:hover{transform:translateY(-1px);border-color:hsl(var(--ring)/.35)}
+:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:2px}
+
+/* 背景质感：单处极低对比径向渐变 */
+.glow{position:fixed;inset:0;pointer-events:none;z-index:0;
+ background:radial-gradient(720px 380px at 50% -12%, hsl(var(--primary)/.13), transparent 70%),
+            radial-gradient(520px 320px at 92% 6%, hsl(var(--primary)/.06), transparent 72%)}
+
+/* 统计磁贴 */
+.stat{border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--card));
+ padding:.85rem 1rem;display:flex;flex-direction:column;gap:.2rem}
+.stat .k{font-size:12px;letter-spacing:.06em;color:hsl(var(--muted-foreground))}
+.stat .v{font-size:clamp(22px,4.6vw,28px);font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat .u{font-size:12px;font-weight:500;margin-left:3px;color:hsl(var(--muted-foreground))}
+
+/* 打字区 */
+.typing-card{position:relative;min-height:200px;display:flex;flex-direction:column;justify-content:center;gap:.85rem}
+.typing-card:hover{transform:none}
+.typing-card:focus-within{border-color:hsl(var(--ring)/.6);box-shadow:0 0 0 3px hsl(var(--ring)/.14)}
+.text-area{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;
+ font-size:clamp(19px,3.6vw,24px);line-height:1.95;letter-spacing:.01em;overflow-wrap:break-word}
+.ch{color:hsl(var(--muted-foreground));border-radius:3px;transition:color .12s,background-color .12s}
+.ch.ok{color:hsl(var(--foreground))}
+.ch.bad{color:hsl(var(--destructive));background:hsl(var(--destructive)/.14);
+ text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.ch.sp{display:inline-block;white-space:pre}
+.word{display:inline-block;white-space:pre;max-width:100%}
+.ch.cur{background:hsl(var(--primary)/.2);color:hsl(var(--foreground));box-shadow:inset 2px 0 0 hsl(var(--primary))}
+#hidden-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0;
+ background:transparent;color:transparent;caret-color:transparent;font-size:16px;cursor:text;z-index:2}
+.hint{font-size:13px;color:hsl(var(--muted-foreground))}
+
+/* 模式切换 */
+.mode-switch{display:flex;gap:2px;padding:3px;border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--secondary))}
+.mode-btn{padding:.45rem .95rem;font-size:13px;font-weight:600;border-radius:calc(var(--radius) - 3px);
+ color:hsl(var(--muted-foreground));cursor:pointer;transition:background-color .2s,color .2s}
+.mode-btn:hover{color:hsl(var(--foreground))}
+.mode-btn.is-active{background:hsl(var(--card));color:hsl(var(--foreground))}
+
+/* 进度条 */
+.bar{height:6px;border-radius:999px;background:hsl(var(--secondary));overflow:hidden}
+.bar > span{display:block;height:100%;width:0;border-radius:999px;background:hsl(var(--primary));transition:width .16s ease-out}
+
+/* 结算条 */
+.result{border:1px solid hsl(var(--primary)/.45);background:hsl(var(--primary)/.08);border-radius:var(--radius);
+ padding:1rem 1.25rem;display:flex;flex-wrap:wrap;gap:.85rem 1rem;align-items:center;justify-content:space-between}
+.result[hidden]{display:none}
+.result .t{font-size:15px;font-weight:600}
+.result .s{font-size:13px;color:hsl(var(--muted-foreground));margin-top:.2rem}
+
+/* 记录行 */
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding:.6rem 0;border-bottom:1px dashed hsl(var(--border))}
+.row:last-child{border-bottom:0}
+.row .rk{font-size:13px;color:hsl(var(--muted-foreground))}
+.row .rv{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+
+.fade-in{animation:fade .45s ease-out both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* v2：移动端宽度修复、文字自然换行与更舒展的练习布局 */
+*{box-sizing:border-box}
+html,body{width:100%;min-width:320px;margin:0}
+body{overflow-x:hidden}
+.container{width:calc(100% - 40px)!important;max-width:1080px!important;margin-left:auto!important;margin-right:auto!important;padding-left:0!important;padding-right:0!important}
+main.container{padding-top:28px;padding-bottom:44px}
+#practice{width:100%}
+#practice>.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.typing-card{width:100%;min-height:250px;padding:clamp(18px,3vw,30px);overflow:hidden}
+.text-area{width:100%;max-width:100%;overflow-wrap:anywhere;word-break:break-word;white-space:normal}
+.word{display:inline;white-space:normal;max-width:none}
+.ch{display:inline;white-space:pre-wrap}
+#hidden-input{border-radius:inherit}
+#records{grid-template-columns:repeat(2,minmax(0,1fr))}
+#library-card,#history-card{width:100%}
+.library-tools{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start}
+#custom-sentences{width:100%;min-height:116px;resize:vertical;padding:12px;border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--secondary));color:hsl(var(--foreground));font:inherit;line-height:1.6}
+#custom-sentences::placeholder{color:hsl(var(--muted-foreground))}
+.library-note{font-size:12px;color:hsl(var(--muted-foreground));margin-top:8px;line-height:1.6}
+.history-list-scroll{max-height:460px;overflow-y:auto;overscroll-behavior:contain;padding-right:8px;scrollbar-width:thin}
+.history-item{padding:12px 0;border-bottom:1px dashed hsl(var(--border))}
+.history-item:last-child{border-bottom:0}
+.history-text{font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.history-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:6px;color:hsl(var(--muted-foreground));font-size:12px}
+@media(max-width:700px){
+ .container{width:calc(100% - 32px)!important}
+ header .container{align-items:center;flex-wrap:wrap}
+ main.container{padding-top:20px;padding-bottom:32px}
+ #practice>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #records{grid-template-columns:1fr}
+ .typing-card{min-height:230px}
+ .text-area{font-size:clamp(18px,5vw,23px);line-height:1.85}
+ .library-tools{grid-template-columns:1fr}
+ .library-tools .btn{justify-self:start}
+}
+
+
+/* v3：主题、相册背景与鼓励提示 */
+:root{--page-overlay:0.72}
+body{position:relative;isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:var(--custom-bg,none);background-size:cover;background-position:center;background-repeat:no-repeat;opacity:var(--page-overlay)}
+body[data-theme="light"]{--background:210 25% 96%;--foreground:222 30% 13%;--card:0 0% 100%;--card-foreground:222 30% 13%;--primary:190 85% 38%;--primary-foreground:0 0% 100%;--secondary:210 20% 91%;--secondary-foreground:222 25% 18%;--muted:210 20% 91%;--muted-foreground:215 15% 40%;--accent:210 18% 88%;--accent-foreground:222 25% 18%;--border:214 18% 80%;--input:214 18% 84%;--ring:190 85% 38%;--page-overlay:.92}
+body[data-theme="violet"]{--background:250 27% 10%;--foreground:250 25% 96%;--card:250 24% 14%;--card-foreground:250 25% 96%;--primary:270 82% 70%;--primary-foreground:250 35% 10%;--secondary:250 20% 21%;--secondary-foreground:250 25% 94%;--muted:250 20% 21%;--muted-foreground:250 15% 72%;--accent:260 22% 25%;--accent-foreground:250 25% 94%;--border:250 16% 31%;--input:250 16% 34%;--ring:270 82% 70%;--page-overlay:.78}
+.theme-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.theme-select{max-width:118px;padding:8px 10px;border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--secondary));color:hsl(var(--foreground));font-size:13px}
+.bg-upload-label{display:inline-flex;align-items:center;justify-content:center;padding:8px 11px;border:1px solid hsl(var(--border));border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;background:hsl(var(--card));color:hsl(var(--foreground))}
+#bg-upload{display:none}
+.encourage{position:absolute;left:16px;right:16px;bottom:18px;z-index:3;pointer-events:none;text-align:center;padding:12px 16px;border:1px solid hsl(var(--primary)/.35);border-radius:12px;background:hsl(var(--card)/.94);color:hsl(var(--foreground));font-size:15px;font-weight:600;line-height:1.6;opacity:0;transform:translateY(8px);transition:opacity .65s ease,transform .65s ease;}
+.encourage.show{opacity:1;transform:translateY(0)}
+.welcome-toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-12px);z-index:30;padding:10px 18px;border:1px solid hsl(var(--primary)/.4);border-radius:999px;background:hsl(var(--card)/.96);color:hsl(var(--foreground));font-size:14px;font-weight:600;box-shadow:0 8px 28px #0002;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;white-space:nowrap}
+.welcome-toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){header .container{align-items:flex-start}.theme-tools{width:100%;justify-content:flex-start}.encourage{left:10px;right:10px;bottom:12px;font-size:14px}}
+
+</style>
+</head>
+<body class="min-h-screen bg-background text-foreground antialiased">
+<div class="glow" aria-hidden="true"></div>
+<div id="welcome-toast" class="welcome-toast" role="status" aria-live="polite">欢迎大家光临</div>
+
+<header class="relative z-10 border-b border-border">
+  <div class="container max-w-5xl flex items-center justify-between gap-4 py-4">
+    <div class="flex items-center gap-3 min-w-0">
+      <svg class="shrink-0" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" style="color:hsl(var(--primary))">
+        <rect x="2" y="6" width="20" height="12" rx="2.5"/>
+        <path d="M6 10h1M10 10h1M14 10h1M18 10h.01M6 13h1M18 13h.01M8 16h8"/>
+      </svg>
+      <div class="min-w-0">
+        <h1 class="text-lg font-semibold tracking-tight">扣字练习室-篇章制作</h1>
+        <p class="text-xs text-muted-foreground">字库抽句 · 实时统计 · 完成后自动结算</p>
+      </div>
+    </div>
+    <div class="mode-switch shrink-0" role="group" aria-label="语种模式">
+      <button type="button" class="mode-btn is-active" data-mode="zh" aria-pressed="true">中文</button>
+      <button type="button" class="mode-btn" data-mode="en" aria-pressed="false">英文</button>
+    </div>
+    <div class="theme-tools" aria-label="外观设置">
+      <select id="theme-select" class="theme-select" aria-label="颜色主题">
+        <option value="dark">深色主题</option><option value="light">白色主题</option><option value="violet">紫夜主题</option>
+      </select>
+      <label class="bg-upload-label" for="bg-upload">上传背景</label>
+      <input id="bg-upload" type="file" accept="image/*" aria-label="从相册选择背景图片">
+      <button type="button" class="bg-upload-label" id="clear-bg-btn">清除背景</button>
+    </div>
+  </div>
+</header>
+
+<main class="container max-w-5xl relative z-10 py-8 md:py-12 space-y-6 fade-in">
+
+  <section id="practice" class="space-y-4" aria-label="打字练习">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="stat">
+        <span class="k">句子总字数</span>
+        <span class="v"><span id="sentence-count">0</span><span class="u">字</span></span>
+      </div>
+      <div class="stat">
+        <span class="k">正确率</span>
+        <span class="v"><span id="acc">—</span><span class="u">%</span></span>
+      </div>
+      <div class="stat">
+        <span class="k">错误</span>
+        <span class="v"><span id="err">0</span><span class="u">个</span></span>
+      </div>
+      <div class="stat">
+        <span class="k">用时</span>
+        <span class="v"><span id="time">0.0</span><span class="u">秒</span></span>
+      </div>
+    </div>
+
+    <div class="card typing-card" id="typing-card">
+      <div class="text-area" id="text-area" aria-hidden="true"></div>
+      <p class="hint" id="hint">点击此处开始输入，支持中文输入法；错字可以退格改正</p>
+      <div class="encourage" id="encourage" aria-live="polite"></div>
+      <input id="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
+             spellcheck="false" aria-label="打字输入区" />
+    </div>
+
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div class="flex-1 min-w-0">
+        <div class="bar" aria-hidden="true"><span id="bar-fill"></span></div>
+        <div class="mt-2 text-xs text-muted-foreground tabular-nums" id="prog-label">0 / 0</div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" class="btn btn-secondary" id="restart-btn">重打本句</button>
+        <button type="button" class="btn btn-secondary" id="finish-btn">我已打完</button>
+        <button type="button" class="btn btn-primary" id="skip-btn">换一句</button>
+      </div>
+    </div>
+
+    <div class="result" id="result" hidden>
+      <div>
+        <div class="t" id="result-title">本句完成</div>
+        <div class="s" id="result-sub"></div>
+      </div>
+      <button type="button" class="btn btn-secondary" id="next-btn">下一句（Enter）</button>
+    </div>
+  </section>
+
+  <section id="library-card" class="card" aria-label="句子字库">
+    <h2 class="text-base font-semibold mb-1">我的句子字库</h2>
+    <p class="text-xs text-muted-foreground mb-3">每行一条句子。添加后优先抽取自定义句子；仅在本次打开网页期间有效。</p>
+    <div class="library-tools">
+      <textarea id="custom-sentences" placeholder="把你想练习的句子粘贴到这里，每行一条。
+例如：真正的进步，来自日复一日的坚持。"></textarea>
+      <button type="button" class="btn btn-primary" id="save-library-btn">添加到字库</button>
+    </div>
+    <div class="library-note" id="library-status">内置中文句库已启用。自定义句子仅在本次打开网页期间有效；关闭或刷新网页后会清空。</div>
+  </section>
+
+  <section id="history-card" class="card" aria-label="历史练习记录">
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <div><h2 class="text-base font-semibold">历史练习记录</h2><p class="text-xs text-muted-foreground mt-1">从本机首次练习起完整保留，向上/下滑动查看全部记录</p></div>
+      <button type="button" class="btn btn-secondary" id="clear-history-btn">清空记录</button>
+    </div>
+    <div id="history-list" class="history-list-scroll text-sm text-muted-foreground">还没有完成的练习。</div>
+  </section>
+
+  <section id="records" class="grid gap-4 md:grid-cols-2" aria-label="记录与提示">
+    <div class="card">
+      <h2 class="text-base font-semibold mb-1">本机记录</h2>
+      <p class="text-xs text-muted-foreground mb-2">数据只保存在当前浏览器，不上传</p>
+      <div class="row"><span class="rk">已完成句子</span><span class="rv" id="rec-done">0 句</span></div>
+      <div class="row"><span class="rk">最佳速度</span><span class="rv" id="rec-best">—</span></div>
+      <div class="row"><span class="rk">最高正确率</span><span class="rv" id="rec-acc">—</span></div>
+      <div class="row"><span class="rk">已用不同句子</span><span class="rv" id="rec-used">0 句</span></div>
+    </div>
+    <div class="card">
+      <h2 class="text-base font-semibold mb-1">练习说明</h2>
+      <p class="text-xs text-muted-foreground mb-3">统计规则与操作方式</p>
+      <ul class="space-y-2 text-sm text-muted-foreground leading-relaxed list-disc pl-5">
+        <li>速度按「正确字符 / 用时」折算成每分钟字符数，英文模式折算为 WPM（每 5 字符 = 1 词）。</li>
+        <li>正确率为已输入字符中与原文一致的比例，打错会标红，可用退格修正。</li>
+        <li>先抽取自定义句库，全部用完后再抽取内置句库；同一轮内不重复。</li>
+        <li>中文模式请用输入法逐句输入标点，标点也计入正确率。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // 完整句子字库：按条抽取，不再拼接场景句与主句。
+  var BUILTIN = {
+    zh: [
+      '真正的进步，来自日复一日的坚持。',
+      '把复杂的事情拆开，一步一步完成。',
+      '生活不会总是按照计划进行，但我们可以调整自己的节奏。',
+      '安静地做好眼前的事，也是一种很重要的能力。',
+      '每一次认真练习，都会让下一次表现得更加从容。',
+      '不要急着追赶别人，先找到适合自己的方向。',
+      '清晨的阳光落在窗台上，房间渐渐明亮起来。',
+      '雨后的街道十分安静，空气里带着清新的气息。',
+      '他合上书本，回想刚刚读过的内容。',
+      '远处的列车缓缓驶过，城市又恢复了平常的节奏。',
+      '遇到暂时解决不了的问题，可以先记录下来，再慢慢思考。',
+      '学习不是一场短跑，而是需要耐心和积累的旅程。',
+      '把今天能做好的事情做好，明天就会有新的开始。',
+      '窗外的风吹动树叶，发出轻轻的沙沙声。',
+      '真正可靠的习惯，是在没有提醒时也愿意继续行动。',
+      '阅读让我们接触不同的想法，也帮助我们整理自己的思路。',
+      '他打开电脑，认真检查刚刚完成的文档。',
+      '走得慢一些没有关系，重要的是始终保持前进。',
+      '当思路变得清晰，原本困难的事情也会逐渐简单。',
+      '周末的午后，阳光穿过树梢落在安静的小路上。',
+      '先理解问题，再寻找方法，往往比急着给出答案更有效。',
+      '每个人都有自己的节奏，不必因为暂时落后而否定自己。',
+      '整理好桌面和资料，能够让接下来的学习更加顺畅。',
+      '夜色渐深，街边的灯光一盏接一盏地亮了起来。',
+      '保持专注，减少不必要的打断，能够提高练习效率。',
+      '把想法写下来，很多模糊的问题就会变得具体。',
+      '新的知识需要反复练习，才能逐渐变成自己的能力。',
+      '即使进展不明显，也可以通过持续积累看到变化。',
+      '他检查完所有细节，确认没有遗漏后才保存文件。',
+      '平稳地完成每一步，比匆忙开始又轻易放弃更重要。'
+    ],
+    en: [
+      'Practice makes progress, one careful step at a time.',
+      'A clear plan can make a difficult task feel manageable.',
+      'The morning light slowly filled the quiet room.',
+      'Small improvements become meaningful when they are repeated.',
+      'Take your time, stay focused, and keep moving forward.',
+      'She opened her notebook and wrote down a new idea.',
+      'The streets were quiet after the rain had stopped.',
+      'Learning takes patience, attention, and regular practice.',
+      'He checked the document carefully before saving the file.',
+      'A good habit is built through consistent daily effort.'
+    ]
+  };
+  var KEY_CUSTOM = 'typing.custom.v2';
+  var KEY_HISTORY = 'typing.history.v2';
+
+  var POOLS = {
+    zh: {
+      a: [
+        '清晨的阳光斜着落进书桌，',
+        '午后的街道安静得能听见脚步声，',
+        '傍晚的风把窗外的梧桐叶吹得沙沙响，',
+        '雨停之后，空气里还留着泥土的味道，',
+        '楼下的便利店亮着白色的灯，',
+        '地铁到站时，人群像潮水一样涌向出口，',
+        '他把凉掉的茶重新热了一遍，',
+        '路灯一盏接一盏地亮起来，',
+        '桌上的日历又翻过了一页，',
+        '远处的钟楼敲了三下，',
+        '雪落在屋顶上，把整条巷子盖成了白色，',
+        '厨房里传来水壶烧开的声音，',
+        '她把耳机摘下，世界突然变得很安静，',
+        '旧木地板被踩得吱呀作响，',
+        '窗台上那盆多肉长出了新的叶子，',
+        '海风带着咸味从阳台上漫进来，',
+        '雨伞上的水珠顺着伞骨滴到地砖上，',
+        '打印机吐出一张还带着温度的纸，',
+        '最后一班公交缓缓驶出站台，',
+        '窗外的天色从灰蓝慢慢变成橘红，'
+      ],
+      b: [
+        '我翻开昨天没读完的那一页。',
+        '他终于把那封邮件发了出去。',
+        '她决定今天不再加班。',
+        '孩子们在巷口追着一只花猫跑。',
+        '我从抽屉里找出一支旧钢笔。',
+        '邻居家的狗趴在门口打盹。',
+        '他数着台阶，一级一级往上走。',
+        '我把窗户推开，让风灌满整个房间。',
+        '她在地图上圈出了一个陌生的小镇。',
+        '我们约好周末去河边骑车。',
+        '他一边走一边在便签上记下灵感。',
+        '我关掉手机，安静地坐了十分钟。',
+        '她端起杯子，发现水已经凉透了。',
+        '老板在门口挂上了一块新的木牌。',
+        '我把书翻到折角的那一页，重新读了一遍。',
+        '他抬头看了看天，觉得应该带把伞。',
+        '我们在便利店门口分了一根冰棍。',
+        '她写下日期，又在下面画了一条线。',
+        '广播里放着一段很老很慢的歌。',
+        '他深吸一口气，按下了那个按钮。'
+      ]
+    },
+    en: {
+      a: [
+        'When the rain finally stopped,',
+        'After the last train left the station,',
+        'While the coffee was still warm,',
+        'As the lights came on across the street,',
+        'Before the sun had fully risen,',
+        'Once the meeting was over,',
+        'If you look closely at the map,',
+        'Long after everyone had gone home,',
+        'Just as the kettle began to whistle,',
+        'Every time I pass that old bookstore,',
+        'Since the window was still open,',
+        'Although the room felt cold,',
+        'By the time we reached the corner,',
+        'Halfway through the second chapter,',
+        'On the morning of the first snow,',
+        'Because the streets were empty,',
+        'Between two long stretches of silence,',
+        'Right after the music stopped,',
+        'Where the road bends toward the river,',
+        'Until the very last page,'
+      ],
+      b: [
+        'she poured another cup and opened her notebook.',
+        'he decided to walk the rest of the way.',
+        'we found a tiny cafe that nobody had told us about.',
+        'the whole city seemed to slow down for a minute.',
+        'I wrote the sentence twice and crossed it out once.',
+        'my neighbor\'s dog started barking at nothing.',
+        'they carried the boxes up three flights of stairs.',
+        'the old clock on the wall was running four minutes late.',
+        'I could hear the river behind the trees.',
+        'she left a note on the kitchen table.',
+        'he kept reading the same line over and over.',
+        'we sat on the steps and watched the buses go by.',
+        'the smell of bread drifted out of the bakery.',
+        'I put the keys down and forgot where they were.',
+        'the light in the hallway flickered once, then stayed on.',
+        'she drew a small circle around the date.',
+        'it took us an hour to agree on a name.',
+        'the paper was still warm from the printer.',
+        'he looked up, surprised that it was already dark.',
+        'everything felt easier after that short walk.'
+      ]
+    }
+  };
+
+  var KEY_USED = 'typing.used.v1';
+  var KEY_REC = 'typing.rec.v1';
+
+  var areaEl = document.getElementById('text-area');
+  var inputEl = document.getElementById('hidden-input');
+  var hintEl = document.getElementById('hint');
+  var barFill = document.getElementById('bar-fill');
+  var progLabel = document.getElementById('prog-label');
+  var sentenceCountEl = document.getElementById('sentence-count');
+  
+  var accEl = document.getElementById('acc');
+  var errEl = document.getElementById('err');
+  var timeEl = document.getElementById('time');
+  var resultEl = document.getElementById('result');
+  var resultTitle = document.getElementById('result-title');
+  var resultSub = document.getElementById('result-sub');
+  var nextBtn = document.getElementById('next-btn');
+  var restartBtn = document.getElementById('restart-btn');
+  var skipBtn = document.getElementById('skip-btn');
+  var cardEl = document.getElementById('typing-card');
+  var modeBtns = Array.prototype.slice.call(document.querySelectorAll('.mode-btn'));
+
+  var S = {
+    mode: 'zh',
+    target: '',
+    chars: [],
+    startedAt: 0,
+    endedAt: 0,
+    done: false,
+    ticker: null,
+    typed: 0,
+    correct: 0,
+    composing: false
+  };
+
+  /* ---------- 句子生成（同模式内不重复） ---------- */
+  // 本次打开网页期间只保存在内存中；刷新或关闭后自动清空。
+  function loadUsed(mode) { return new Set(); }
+  var used = { zh: loadUsed('zh'), en: loadUsed('en') };
+  function saveUsed(mode) { /* 不写入本地存储 */ }
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function loadCustom() { return {zh:[], en:[]}; }
+  var customBank = loadCustom();
+  var encouragementTimer = null;
+  var errorEncouragementShown = false;
+  var timeEncouragementShown = false;
+  var encouragementMessages = ['别着急，慢慢来，准确比速度更重要。','每一次练习都在积累进步，继续按自己的节奏来。','打错了也没关系，改正后继续就好。','先稳稳地输入，不需要和别人比较。'];
+  function showEncouragement(message) {
+    var el = document.getElementById('encourage');
+    if (!el) return;
+    el.textContent = message || pick(encouragementMessages);
+    el.classList.add('show');
+    clearTimeout(encouragementTimer);
+    encouragementTimer = setTimeout(function(){ el.classList.remove('show'); }, 5200);
+  }
+  function hideEncouragement() {
+    var el = document.getElementById('encourage');
+    if (!el || !el.classList.contains('show')) return;
+    el.classList.remove('show');
+    clearTimeout(encouragementTimer);
+  }
+  function saveCustom() { /* 自定义字库仅在当前打开期间有效 */ }
+  function allSentences(mode) { return customBank[mode].concat(BUILTIN[mode]); }
+
+  function makeSentence(mode) {
+    var set = used[mode];
+    var customAvailable = customBank[mode].filter(function(sentence) { return !set.has(sentence); });
+    var builtinAvailable = BUILTIN[mode].filter(function(sentence) { return !set.has(sentence); });
+    var available;
+    // 优先完整抽完自定义句库，再开始抽取内置句库。
+    if (customAvailable.length) {
+      available = customAvailable;
+    } else if (builtinAvailable.length) {
+      available = builtinAvailable;
+    } else {
+      set.clear();
+      available = customBank[mode].length ? customBank[mode].slice() : BUILTIN[mode].slice();
+    }
+    var candidate = pick(available);
+    set.add(candidate);
+    saveUsed(mode);
+    return candidate;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function buildText() {
+    areaEl.textContent = '';
+    S.chars = [];
+    var frag = document.createDocumentFragment();
+    var parts = S.target.split(/(\s+)/);
+    parts.forEach(function (part) {
+      if (!part) return;
+      if (/^\s+$/.test(part)) {
+        for (var i = 0; i < part.length; i++) {
+          var sp = document.createElement('span');
+          sp.className = 'ch sp';
+          sp.textContent = part[i];
+          frag.appendChild(sp);
+          S.chars.push(sp);
+        }
+      } else {
+        var word = document.createElement('span');
+        word.className = 'word';
+        for (var j = 0; j < part.length; j++) {
+          var ch = document.createElement('span');
+          ch.className = 'ch';
+          ch.textContent = part[j];
+          word.appendChild(ch);
+          S.chars.push(ch);
+        }
+        frag.appendChild(word);
+      }
+    });
+    areaEl.appendChild(frag);
+  }
+
+  function elapsedSeconds() {
+    if (!S.startedAt) return 0;
+    var end = S.done ? S.endedAt : Date.now();
+    return Math.max((end - S.startedAt) / 1000, 0);
+  }
+
+  function speedValue() {
+    var secs = elapsedSeconds();
+    if (secs <= 0.4) return 0;
+    var cpm = S.correct / (secs / 60);
+    return Math.round(S.mode === 'zh' ? cpm : cpm / 5);
+  }
+
+  function accuracyValue() {
+    if (!S.typed) return null;
+    return Math.round((S.correct / S.typed) * 100);
+  }
+
+  function updateStats() {
+    sentenceCountEl.textContent = String(Array.from(S.target).length);
+    var acc = accuracyValue();
+    accEl.textContent = acc === null ? '—' : String(acc);
+    errEl.textContent = String(Math.max(S.typed - S.correct, 0));
+    timeEl.textContent = elapsedSeconds().toFixed(1);
+  }
+
+  function updateView() {
+    var v = inputEl.value;
+    var n = v.length;
+    var correct = 0;
+    for (var i = 0; i < S.chars.length; i++) {
+      var el = S.chars[i];
+      el.classList.remove('ok', 'bad', 'cur');
+      if (i < n) {
+        if (v[i] === S.target[i]) { el.classList.add('ok'); correct++; }
+        else { el.classList.add('bad'); }
+      }
+    }
+    if (!S.done && n < S.target.length && S.chars[n]) {
+      S.chars[n].classList.add('cur');
+    }
+    S.typed = n;
+    S.correct = correct;
+
+    var pct = S.target.length ? Math.min((n / S.target.length) * 100, 100) : 0;
+    barFill.style.width = pct + '%';
+    progLabel.textContent = n + ' / ' + S.target.length;
+
+    hintEl.style.visibility = (n > 0 || S.done) ? 'hidden' : 'visible';
+    updateStats();
+  }
+
+  /* ---------- 记录 ---------- */
+  function loadRec() {
+    return { done: 0, best: { zh: { speed: 0, acc: 0 }, en: { speed: 0, acc: 0 } } };
+  }
+  var rec = loadRec();
+
+  function saveRec() { /* 仅保留在当前页面会话 */ }
+
+  function renderRec() {
+    var best = rec.best[S.mode];
+    var unit = S.mode === 'zh' ? ' 字/分' : ' WPM';
+    document.getElementById('rec-done').textContent = rec.done + ' 句';
+    document.getElementById('rec-best').textContent = best.speed > 0 ? best.speed + unit : '—';
+    document.getElementById('rec-acc').textContent = best.acc > 0 ? best.acc + '%' : '—';
+    document.getElementById('rec-used').textContent = used[S.mode].size + ' 句';
+    var status = document.getElementById('library-status');
+    if (status) status.textContent = '当前' + (S.mode === 'zh' ? '中文' : '英文') + '字库：内置 ' + BUILTIN[S.mode].length + ' 条 + 自定义 ' + customBank[S.mode].length + ' 条。每次直接抽取一条完整句子；关闭或刷新网页后，字库与练习数据都会清空。';
+  }
+
+  function loadHistory() { return []; }
+  var history = loadHistory();
+  function saveHistory() { /* 历史记录仅保留在当前页面会话 */ }
+  function renderHistory() {
+    var box = document.getElementById('history-list');
+    if (!history.length) { box.textContent = '还没有完成的练习。'; return; }
+    box.textContent = '';
+    history.forEach(function(item) {
+      var row = document.createElement('div'); row.className = 'history-item';
+      var sentence = document.createElement('div'); sentence.className = 'history-text'; sentence.textContent = item.text;
+      var meta = document.createElement('div'); meta.className = 'history-meta';
+      [item.date, item.mode === 'zh' ? '中文' : '英文', item.speed + (item.mode === 'zh' ? ' 字/分' : ' WPM'), '正确率 ' + item.acc + '%', item.seconds + ' 秒'].forEach(function(v) {
+        var span = document.createElement('span'); span.textContent = v; meta.appendChild(span);
+      });
+      row.appendChild(sentence); row.appendChild(meta); box.appendChild(row);
+    });
+  }
+
+  /* ---------- 流程 ---------- */
+  function stopTicker() {
+    if (S.ticker) { clearInterval(S.ticker); S.ticker = null; }
+  }
+
+  function startTicker() {
+    stopTicker();
+    S.ticker = setInterval(function () {
+      if (!S.done && S.startedAt) {
+        updateStats();
+      }
+    }, 180);
+  }
+
+  function resetRun() {
+    stopTicker();
+    errorEncouragementShown = false;
+    timeEncouragementShown = false;
+    hideEncouragement();
+    S.startedAt = 0;
+    S.endedAt = 0;
+    S.done = false;
+    S.typed = 0;
+    S.correct = 0;
+    inputEl.disabled = false;
+    inputEl.value = '';
+    resultEl.hidden = true;
+    updateView();
+  }
+
+  function nextSentence() {
+    S.target = makeSentence(S.mode);
+    buildText();
+    resetRun();
+    renderRec();
+    inputEl.focus({ preventScroll: true });
+  }
+
+  function finish() {
+    if (S.done) return;
+    S.done = true;
+    S.endedAt = Date.now();
+    stopTicker();
+    updateView();
+    inputEl.disabled = true;
+
+    var spd = speedValue();
+    var acc = accuracyValue() === null ? 100 : accuracyValue();
+    var secs = elapsedSeconds();
+    var unit = S.mode === 'zh' ? '字/分' : 'WPM';
+    var sentenceLength = Array.from(S.target).length;
+    var mistakes = Math.max(S.typed - S.correct, 0);
+    if (sentenceLength >= 10 && mistakes >= 5) {
+      showEncouragement('别着急，错几个字很正常。放慢一点，下一句会更顺手。');
+    } else if (sentenceLength >= 10 && secs > 30) {
+      showEncouragement('慢慢来就好，打字不需要赶。按自己的节奏练习，每次都在进步。');
+    }
+
+    resultTitle.textContent = '本句完成 · ' + S.target.length + ' 字符';
+    resultSub.textContent = '速度 ' + spd + ' ' + unit + ' · 正确率 ' + acc + '% · 用时 ' + secs.toFixed(1) + ' 秒';
+    resultEl.hidden = false;
+
+    history.unshift({text:S.target, mode:S.mode, speed:spd, acc:acc, seconds:secs.toFixed(1), date:new Date().toLocaleString('zh-CN',{hour12:false})});
+    saveHistory();
+    renderHistory();
+
+    rec.done += 1;
+    var best = rec.best[S.mode];
+    if (acc >= 90 && spd > best.speed) { best.speed = spd; }
+    if (acc > best.acc) { best.acc = acc; }
+    saveRec();
+    renderRec();
+  }
+
+  /* ---------- 输入处理 ---------- */
+  inputEl.addEventListener('compositionstart', function () {
+    S.composing = true;
+  });
+
+  inputEl.addEventListener('compositionend', function () {
+    S.composing = false;
+    handleInput();
+  });
+
+  function handleInput() {
+    if (S.composing || S.done) return;
+    var encouragementEl = document.getElementById('encourage');
+    if (inputEl.value.length > 0 && encouragementEl && encouragementEl.classList.contains('show')) {
+      hideEncouragement();
+    }
+    if (inputEl.value.length > S.target.length) {
+      inputEl.value = inputEl.value.slice(0, S.target.length);
+    }
+    if (!S.startedAt && !S.done && inputEl.value.length > 0) {
+      S.startedAt = Date.now();
+      startTicker();
+    }
+    updateView();
+    if (!S.done && inputEl.value === S.target && S.target.length > 0) {
+      finish();
+    }
+  }
+
+  inputEl.addEventListener('input', handleInput);
+
+  inputEl.addEventListener('keydown', function (e) {
+    if (e.isComposing || S.composing) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (S.done) nextSentence();
+    }
+  });
+
+  nextBtn.addEventListener('click', nextSentence);
+  skipBtn.addEventListener('click', nextSentence);
+  document.getElementById('finish-btn').addEventListener('click', function(){
+    if (S.done) return;
+    finish();
+  });
+
+  restartBtn.addEventListener('click', function () {
+    resetRun();
+    inputEl.focus({ preventScroll: true });
+  });
+
+  cardEl.addEventListener('click', function () {
+    inputEl.focus({ preventScroll: true });
+  });
+
+  document.getElementById('save-library-btn').addEventListener('click', function() {
+    var box = document.getElementById('custom-sentences');
+    var lines = box.value.split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean);
+    if (!lines.length) { document.getElementById('library-status').textContent = '请先输入句子，每行一条。'; return; }
+    var before = customBank[S.mode].length;
+    lines.forEach(function(line){ if (!customBank[S.mode].includes(line) && !BUILTIN[S.mode].includes(line)) customBank[S.mode].push(line); });
+    saveCustom();
+    var added = customBank[S.mode].length - before;
+    document.getElementById('library-status').textContent = '已添加 ' + added + ' 条' + (S.mode === 'zh' ? '中文' : '英文') + '句子；当前自定义字库共 ' + customBank[S.mode].length + ' 条。点击“换一句”即可从字库抽取。';
+    box.value = '';
+    renderRec();
+  });
+
+  document.getElementById('clear-history-btn').addEventListener('click', function() {
+    if (!confirm('确定清空本机历史练习记录吗？此操作无法撤销。')) return;
+    history = []; saveHistory(); renderHistory();
+  });
+
+  modeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var mode = btn.getAttribute('data-mode');
+      if (mode === S.mode) return;
+      S.mode = mode;
+      modeBtns.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      nextSentence();
+    });
+  });
+
+  /* ---------- 外观设置：主题与本地背景图 ---------- */
+  var THEME_KEY = 'typing.theme.v1';
+  var BG_KEY = 'typing.background.v1';
+  var themeSelect = document.getElementById('theme-select');
+  function applyTheme(theme) {
+    if (!['dark','light','violet'].includes(theme)) theme = 'dark';
+    document.body.setAttribute('data-theme', theme);
+    themeSelect.value = theme;
+  }
+  // 每次打开均从默认深色主题开始，不恢复上次的主题或背景。
+  applyTheme('dark');
+  themeSelect.addEventListener('change', function(){ applyTheme(themeSelect.value); });
+  document.getElementById('bg-upload').addEventListener('change', function(event){
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!file.type || file.type.indexOf('image/') !== 0) { alert('请选择图片文件。'); return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var maxSide = 1600, scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale));
+        var ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        document.body.style.setProperty('--custom-bg', 'url("' + dataUrl + '")');
+      };
+      img.onerror = function(){ alert('图片读取失败，请换一张图片。'); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  document.getElementById('clear-bg-btn').addEventListener('click', function(){
+    document.body.style.removeProperty('--custom-bg');
+    document.getElementById('bg-upload').value = '';
+  });
+
+  /* ---------- 退出/关闭时清空本次会话数据 ---------- */
+  function clearSessionData() {
+    history.length = 0;
+    customBank.zh.length = 0; customBank.en.length = 0;
+    used.zh.clear(); used.en.clear();
+    rec.done = 0;
+    rec.best.zh.speed = 0; rec.best.zh.acc = 0;
+    rec.best.en.speed = 0; rec.best.en.acc = 0;
+    stopTicker();
+    if (encouragementTimer) clearTimeout(encouragementTimer);
+    document.body.style.removeProperty('--custom-bg');
+    applyTheme('dark');
+  }
+  window.addEventListener('pagehide', clearSessionData);
+  window.addEventListener('pageshow', function(event) {
+    if (event.persisted) window.location.reload();
+  });
+
+  /* ---------- 欢迎提示 ---------- */
+  var welcomeToast = document.getElementById('welcome-toast');
+  if (welcomeToast) {
+    requestAnimationFrame(function(){ welcomeToast.classList.add('show'); });
+    setTimeout(function(){ welcomeToast.classList.remove('show'); }, 2600);
+  }
+
+  /* ---------- 初始化 ---------- */
+  renderHistory();
+  nextSentence();
+})();
+</script>
+</body>
+</html>
